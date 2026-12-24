@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VMMA™ FM - Web Player</title>
+    <style>
+:root {
+    --primary-color: #00ff66;
+    --primary-rgb: 0, 255, 102;
+    --bg-color: #000000;
+    --card-bg: #0c120e;
+    --card-hover: #142017;
+    --border-color: #1f3624;
+    --accent-glow: 0 0 25px rgba(0, 255, 102, 0.25);
+    --text-color: #f8fafc;
+    --muted-text: #94a3b8;
+    --range-fill: #00ff66;
+}
+
+body.theme-green {
+    --primary-color: #14ff00;
+    --primary-rgb: 0, 255, 102;
+    --bg-color: #000000;
+    --card-bg: #000;
+    --card-hover: #323232;
+    --border-color: #2d2d2d;
+    --accent-glow: 0 0 25px rgba(0, 255, 102, 0.25);
+    --text-color: #f8fafc;
+    --muted-text: #94a3b8;
+    --range-fill: #00ff66;
+}
+
+body.theme-blue {
+    --primary-color: #3b82f6;
+    --primary-rgb: 59, 130, 246;
+    --bg-color: #000000;
+    --card-bg: #0b1120;
+    --card-hover: #111827;
+    --border-color: #1e3a8a;
+    --accent-glow: 0 0 25px rgba(59, 130, 246, 0.25);
+    --text-color: #f8fafc;
+    --muted-text: #94a3b8;
+    --range-fill: #3b82f6;
+}
+
+body.theme-black {
+    --primary-color: #ffffff;
+    --primary-rgb: 255, 255, 255;
+    --bg-color: #000000;
+    --card-bg: #000;
+    --card-hover: #1c1c1c;
+    --border-color: #343434;
+    --accent-glow: 0 0 25px rgba(255, 255, 255, 0.15);
+    --text-color: #ffffff;
+    --muted-text: #b8b8b8;
+    --range-fill: #ffffff;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    box-sizing: border-box;
+    user-select: none;
+    overflow: hidden; /* Trajno uklanja i vertikalni i horizontalni scroll */
+}
+
+body {
+    font-family: 'Segoe UI', Inter, -apple-system, sans-serif;
+    background-color: #000;
+    color: #a0a0a0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    position: relative;
+    transition: background 0.3s ease;
+}
+
+/* GLAVNI KONTEJNER - Prilagođen da stane u visinu ekrana bez skrola */
+.container {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px; 
+    width: 100%;
+    max-width: 1140px;
+    max-height: 98vh; /* Osigurava da nikada ne pređe visinu ekrana */
+    background: linear-gradient(145deg, #000 0%, #000 100%);
+    padding: 10px; 
+    border-radius: 16px;
+    border: 1px solid #08ff00;
+    box-shadow: 0 15px 35px rgba(0, 255, 28, 0.31), var(--accent-glow);
+    box-sizing: border-box;
+    margin: auto;
+    overflow: hidden;
+}
+
+.country-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+}
+
+.app-header-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--card-bg);
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+}
+
+.app-header-top-row, .container-header-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.container-header-buttons {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 10px;
+}
+
+.search-container {
+    width: 100%;
+}
+
+#station-search {
+    width: 100%;
+    padding: 8px 14px;
+    background: #000000;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    border-radius: 8px;
+    font-size: 11.5px;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+#station-search:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 10px rgba(var(--primary-rgb), 0.3);
+}
+
+#on-air-indicator {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #000000;
+    color: #676767;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+}
+
+#on-air-indicator.live {
+    background: rgba(0, 0, 0, 0.12);
+    color: #4f0;
+}
+
+#on-air-indicator .dot {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    background: #000000;
+    border-radius: 50%;
+    margin-right: 7px;
+}
+
+#on-air-indicator.live .dot {
+    background: #f00;
+}
+
+#on-air-indicator.live .dot::after {
+    content: '';
+    position: absolute;
+    top: -3px; left: -3px; right: -3px; bottom: -3px;
+    border: 2px solid #ff0000;
+    border-radius: 50%;
+    animation: ripple 0.6s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+@keyframes ripple {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes on-air-glow {
+    0% { box-shadow: 0 0 6px rgb(255 0 0 / 20%); }
+    100% { box-shadow: 0 0 16px rgb(255 0 0 / 50%); }
+}
+
+.app-header-bar h2 {
+    font-size: 14.5px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+}
+
+h2 #clock {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-color);
+    background: #000000;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+}
+
+button {
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: #000000;
+    color: #cbd5e1;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 6px 10px;
+    transition: all 0.2s ease;
+}
+
+button:hover {
+    border-color: var(--primary-color);
+    color: #fff;
+    background: var(--card-hover);
+}
+
+/* =========================================
+   ZASTAVE I NAZIVI DRÅ½AVA
+   ========================================= */
+.country-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin: 2px 0;
+    background: var(--card-bg);
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    letter-spacing: 0.5px;
+}
+
+.flag-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    border-radius: 2px;
+}
+
+.radio-player-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    transition: all 0.25s ease;
+    min-height: 70px;
+}
+
+.radio-player-container:hover {
+    border-color: var(--primary-color);
+    background: var(--card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+
+.station-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 8px;
+    gap: 6px;
+}
+
+.station-info-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow: hidden;
+    padding: 0 4px;
+}
+
+.station-header h3 {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.song-title {
+    font-size: 10px;
+    color: var(--muted-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.favorite-btn {
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--muted-text);
+    transition: color 0.2s, transform 0.2s;
+}
+.favorite-btn:hover {
+    color: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.radio-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+}
+
+.play-btn, .stop-btn {
+    flex: 1;
+    padding: 6px 0;
+    font-weight: 700;
+    background-color: #000000;
+    color: #888;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    text-align: center;
+}
+
+.play-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background: var(--card-hover);
+}
+
+.stop-btn:hover {
+    border-color: #ef4444;
+    color: #ef4444;
+    background: var(--card-hover);
+}
+
+.container-volume-wrapper, .container-visualizer-wrapper {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#global-volume-container {
+    background: var(--card-bg);
+    padding: 6px 14px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--border-color);
+    width: 100%;
+    max-width: 450px;
+    box-sizing: border-box;
+}
+
+#mute-btn {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#global-volume {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+.container-visualizer-wrapper {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: linear-gradient(180deg, var(--card-bg) 0%, #050806 100%);
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid #3d3d3d;
+    position: relative;
+    overflow: hidden;
+}
+
+.container-visualizer-wrapper::before {
+    content: "VMMA™ PRO SPECTRUM ANALYZER";
+    position: absolute;
+    top: 6px;
+    left: 14px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--muted-text);
+    opacity: 0.6;
+}
+
+#audio-visualizer {
+    background: #030504;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    width: 100%;
+    height: 75px;
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.9);
+    display: block;
+}
+
+.active-station {
+    border-color: #00ff10 !important;
+    box-shadow: 0 0 20px rgba(8, 255, 0, 0.35);
+}
+
+.hidden { display: none !important; }
+
+/* MODALNI PROZOR ZA EQUALIZER */
+#equalizer-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: transparent;
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+}
+
+#equalizer-container {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 22px;
+    width: 340px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.9), var(--accent-glow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+}
+
+#equalizer-container h3 {
+    margin: 0;
+    font-size: 15px;
+    text-align: center;
+    color: var(--text-color);
+    letter-spacing: 0.5px;
+}
+
+.eq-canvas-wrapper {
+    background: #000;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    justify-content: center;
+    padding: 6px;
+}
+
+#eq-curve-canvas {
+    width: 100%;
+    height: 70px;
+}
+
+.eq-sliders-grid {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.eq-slider-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    background: #000;
+    padding: 10px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+}
+
+.eq-slider-group label {
+    font-size: 9.5px;
+    color: var(--muted-text);
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.pro-eq-slider {
+    writing-mode: bt-lr; 
+    -webkit-appearance: slider-vertical;
+    width: 16px;
+    height: 95px;
+    padding: 0;
+    accent-color: var(--primary-color);
+    cursor: pointer;
+}
+
+.eq-val {
+    font-size: 9px;
+    color: var(--primary-color);
+    margin-top: 8px;
+    font-weight: 600;
+}
+
+.eq-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+}
+
+.eq-preset-btn {
+    font-size: 10px;
+    padding: 5px 9px;
+    background: #000;
+}
+
+.user-presets-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 10px;
+}
+
+.user-presets-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 65px;
+    overflow-y: auto;
+}
+
+.save-preset-row {
+    display: flex;
+    gap: 6px;
+}
+
+#user-preset-name-input {
+    flex: 1;
+    background: #000;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+#close-equalizer {
+    width: 100%;
+    background: #000;
+    font-weight: 700;
+    margin-top: 4px;
+    padding: 8px;
+}
+
+/* RESPONSIVE BREAKPOINTS */
+@media (max-width: 1024px) {
+    .container {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 700px;
+    }
+}
+@media (max-width: 600px) {
+    .container {
+        grid-template-columns: 1fr;
+        max-width: 100%;
+        padding: 12px;
+    }
+}
+
+/* TOAST OBAVIJESTI */
+#toast-box {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 9999;
+    max-width: 330px;
+    pointer-events: none;
+}
+
+.toast-notification {
+    background: rgba(0, 0, 0, 0.95);
+    color: #ffffff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--primary-color);
+    font-size: 0.82rem;
+    font-weight: 500;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7), var(--accent-glow);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    transform: translateX(40px);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: auto;
+    word-break: break-word;
+    line-height: 1.4;
+}
+
+.toast-notification.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.toast-notification.mute {
+    border-color: rgba(239, 68, 68, 0.6);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7), 0 0 12px rgba(239, 68, 68, 0.3);
+}
+</style>
+</head>
+<body class="theme-green">
+    <div id="toast-box"></div>
+
+    <div class="container" id="main-player">
+        <div class="app-header-bar">
+            <div class="app-header-top-row">
+                <div id="on-air-indicator">
+                    <div class="dot"></div>ON AIR
+                </div>
+                <h2>
+                    <span>VMMA™</span>
+                    <span id="clock">00:00:00</span>
+					<span>LIVE FM</span>
+                </h2>
+                <div class="header-buttons-right">
+                    <button id="eq-open-btn" title="Otvori Equalizer">🎛️ EQ</button>
+                    <button id="theme-toggle-btn" title="Promijeni temu">🎨 Tema</button>
+                    <button id="refresh-btn" title="Osvježi">🔄</button>
+                </div>
+            </div>
+            <div class="container-header-buttons">
+                <div class="header-buttons-left">
+                    <button id="favorites-filter-btn">⭐ Favoriti (0)</button>
+                </div>
+                <div class="header-buttons-right">
+                    <button id="station-list-toggle" aria-expanded="true">📻 Lista 📋</button>
+                </div>
+            </div>
+            <!-- Traka za pretragu stanica -->
+            <div class="search-container">
+                <input type="text" id="station-search" placeholder="🔍 Pretraži radio stanicu...">
+            </div>
+        </div>
+
+        <!-- 1. STUPAC: HRVATSKA -->
+        <div class="country-column">
+			<h1 class="country-title">
+                <img src="icons/hr.ico" class="flag-icon" alt="Zastava Hrvatske">
+                Hrvatska
+                <img src="icons/hr.ico" class="flag-icon" alt="Zastava Hrvatske">
+            </h1>
+            
+            <div class="radio-player-container" data-id="player1" data-name="Exstra FM">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player1', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Exstra FM</h3>
+                        <span class="song-title" id="meta-player1">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player1" crossorigin="anonymous">
+                    <source src="https://audio.social3.hr/listen/extra_aac/stream?244" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player1')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player1')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player2" data-name="Bravo Radio">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player2', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Bravo Radio</h3>
+                        <span class="song-title" id="meta-player2">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player2" crossorigin="anonymous">
+                    <source src="https://relay1.social3.hr/radio/8310/radio.mp3" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player2')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player2')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player3" data-name="Laganini FM">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player3', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Laganini FM</h3>
+                        <span class="song-title" id="meta-player3">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player3" crossorigin="anonymous">
+                    <source src="https://cast5.asurahosting.com/proxy/soundset/stream" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player3')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player3')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player4" data-name="Otvoreni HR">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player4', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Otvoreni HR</h3>
+                        <span class="song-title" id="meta-player4">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player4" crossorigin="anonymous">
+                    <source src="https://stream2.otvoreni.hr/fitness" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player4')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player4')">Stop</button>
+                </div>
+            </div>
+            
+            <div class="radio-player-container" data-id="player5" data-name="HR Radio Frankfurt">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player5', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>HR Radio Frankfurt</h3>
+                        <span class="song-title" id="meta-player5">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player5" crossorigin="anonymous">
+                    <source src="https://beethoven.streamwarp.com/listen/hrvatski_radio_frankfurt/radio.mp3" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player5')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player5')">Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. STUPAC: BiH -->
+        <div class="country-column">
+            <h1 class="country-title">
+                <img src="icons/bih.ico" class="flag-icon" alt="Zastava BiH">
+                BiH
+                <img src="icons/bih.ico" class="flag-icon" alt="Zastava BiH">
+            </h1>
+            
+            <div class="radio-player-container" data-id="player11" data-name="BN Radio">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player11', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>BN Radio</h3>
+                        <span class="song-title" id="meta-player11">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player11" crossorigin="anonymous">
+                    <source src="https://stream.radiobn.net/;" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player11')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player11')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player12" data-name="Radio Merak">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player12', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Radio Merak</h3>
+                        <span class="song-title" id="meta-player12">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player12" crossorigin="anonymous">
+                    <source src="http://176.9.113.180:8084/stream" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player12')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player12')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player13" data-name="Radio Čaršija">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player13', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Radio Čaršija</h3>
+                        <span class="song-title" id="meta-player13">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player13" crossorigin="anonymous">
+                    <source src="http://cast2.name.ba:8081/;" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player13')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player13')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player14" data-name="Radio Zenica">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player14', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Radio Zenica</h3>
+                        <span class="song-title" id="meta-player14">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player14" crossorigin="anonymous">
+                    <source src="https://server1.tnt.ba/proxy/narodnize?mp=/stream1" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player14')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player14')">Stop</button>
+                </div>
+            </div>
+            
+            <div class="radio-player-container" data-id="player15" data-name="Radio Sehara">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player15', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Radio Sehara</h3>
+                        <span class="song-title" id="meta-player15">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player15" crossorigin="anonymous">
+                    <source src="https://cast.name.ba:8000/;" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player15')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player15')">Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. STUPAC: SRBIJA -->
+        <div class="country-column">
+            <h1 class="country-title">
+                <img src="icons/srb.ico" class="flag-icon" alt="Zastava Srbije">
+                Srbija
+                <img src="icons/srb.ico" class="flag-icon" alt="Zastava Srbije">
+            </h1>
+            
+            <div class="radio-player-container" data-id="player6" data-name="Pink Radio">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player6', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Pink Radio</h3>
+                        <span class="song-title" id="meta-player6">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player6" crossorigin="anonymous">
+                    <source src="https://edge9.pink.rs/pinkstream" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player6')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player6')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player7" data-name="Radio Mrežnica">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player7', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Radio Mrežnica</h3>
+                        <span class="song-title" id="meta-player7">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player7" crossorigin="anonymous">
+                    <source src="https://stream3.dns69it.com/stream" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player7')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player7')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player8" data-name="Ritam Srca">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player8', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Ritam Srca</h3>
+                        <span class="song-title" id="meta-player8">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player8" crossorigin="anonymous">
+                    <source src="https://s4.radio.co/s0f65dad2d/listen" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player8')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player8')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player9" data-name="Cool Radio">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player9', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Cool Radio</h3>
+                        <span class="song-title" id="meta-player9">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player9" crossorigin="anonymous">
+                    <source src="https://live.coolradio.rs/cool128" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player9')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player9')">Stop</button>
+                </div>
+            </div>
+            
+            <div class="radio-player-container" data-id="player10" data-name="Euforija Radio">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player10', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Euforija Radio</h3>
+                        <span class="song-title" id="meta-player10">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player10" crossorigin="anonymous">
+                    <source src="https://ec6.yesstreaming.net:1280/stream" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player10')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player10')">Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. STUPAC: NJEMAČKA -->
+        <div class="country-column">
+            <h1 class="country-title">
+                <img src="icons/de.ico" class="flag-icon" alt="Zastava Njemačke">
+                Njemačka
+                <img src="icons/de.ico" class="flag-icon" alt="Zastava Njemačke">
+            </h1>
+            
+            <div class="radio-player-container" data-id="player16" data-name="Energy NRW">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player16', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Energy NRW</h3>
+                        <span class="song-title" id="meta-player16">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player16" crossorigin="anonymous">
+                    <source src="https://edge05.streamonkey.net/energy-nrw/stream" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player16')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player16')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player17" data-name="ON Hits">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player17', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>ON Hits</h3>
+                        <span class="song-title" id="meta-player17">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player17" crossorigin="anonymous">
+                    <source src="https://0n-hits.radionetz.de/0n-hits.mp3" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player17')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player17')">Stop</button>
+                </div>
+            </div>
+            
+            <div class="radio-player-container" data-id="player18" data-name="NDR 2">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player18', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>NDR 2</h3>
+                        <span class="song-title" id="meta-player18">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player18" crossorigin="anonymous">
+                    <source src="https://icecast.ndr.de/ndr/ndr2/hamburg/mp3/128/stream.mp3" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player18')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player18')">Stop</button>
+                </div>
+            </div>
+
+            <div class="radio-player-container" data-id="player19" data-name="Hitradio Antenne 1">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player19', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Hitradio Antenne 1</h3>
+                        <span class="song-title" id="meta-player19">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player19" crossorigin="anonymous">
+                    <source src="https://stream.antenne1.de/a1stg/livestream2.mp3" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player19')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player19')">Stop</button>
+                </div>
+            </div>
+            
+            <div class="radio-player-container" data-id="player20" data-name="Antenne Oldie">
+                <div class="station-header">
+                    <span class="favorite-btn" onclick="toggleFavorite('player20', this)" title="Dodaj u favorite">☆</span>
+                    <div class="station-info-wrapper">
+                        <h3>Antenne Oldie</h3>
+                        <span class="song-title" id="meta-player20">Spremno za slušanje</span>
+                    </div>
+                    <div class="station-meta-badge"><span class="loading-spinner" style="display:none;">⏳</span></div>
+                </div>
+                <audio class="radio-player" id="player20" crossorigin="anonymous">
+                    <source src="https://s2-webradio.oldie-antenne.de/oldie-antenne/stream/" type="audio/mp3">
+                </audio>
+                <div class="radio-controls">
+                    <button class="play-btn" onclick="togglePlayPause('player20')">Play</button>
+                    <button class="stop-btn" onclick="stopAudio('player20')">Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-volume-wrapper">
+            <div id="global-volume-container">
+                <button id="mute-btn">🔊</button>
+                <input type="range" id="global-volume" min="0" max="1" step="0.01" value="0.1">
+            </div>
+        </div>
+
+        <div class="container-visualizer-wrapper">
+        <canvas id="audio-visualizer"></canvas>
+        </div>
+    </div>
+
+    <!-- Tvoj željeni Equalizer Overlay i Container -->
+    <div id="equalizer-overlay" class="hidden">
+        <div id="equalizer-container">
+            <h3>🎛️VMMA™ Pro Equalizer</h3>
+            
+            <div class="eq-canvas-wrapper">
+                <canvas id="eq-curve-canvas" width="280" height="70" title="EQ Frequency Curve"></canvas>
+            </div>
+
+            <div class="eq-sliders-grid">
+                <div class="eq-slider-group">
+                    <label>60Hz</label>
+                    <input type="range" class="pro-eq-slider" data-band="60" min="-20" max="20" step="1" value="0">
+                    <span class="eq-val">0 dB</span>
+                </div>
+                <div class="eq-slider-group">
+                    <label>250Hz</label>
+                    <input type="range" class="pro-eq-slider" data-band="250" min="-20" max="20" step="1" value="0">
+                    <span class="eq-val">0 dB</span>
+                </div>
+                <div class="eq-slider-group">
+                    <label>1kHz</label>
+                    <input type="range" class="pro-eq-slider" data-band="1000" min="-20" max="20" step="1" value="0">
+                    <span class="eq-val">0 dB</span>
+                </div>
+                <div class="eq-slider-group">
+                    <label>4kHz</label>
+                    <input type="range" class="pro-eq-slider" data-band="4000" min="-20" max="20" step="1" value="0">
+                    <span class="eq-val">0 dB</span>
+                </div>
+                <div class="eq-slider-group">
+                    <label>12kHz</label>
+                    <input type="range" class="pro-eq-slider" data-band="12000" min="-20" max="20" step="1" value="0">
+                    <span class="eq-val">0 dB</span>
+                </div>
+            </div>
+
+            <div class="eq-presets">
+                <button class="eq-preset-btn" data-preset="flat">Normal</button>
+                <button class="eq-preset-btn" data-preset="rock">Rock</button>
+                <button class="eq-preset-btn" data-preset="pop">Pop</button>
+                <button class="eq-preset-btn" data-preset="speech">Speech</button>
+                <button class="eq-preset-btn" data-preset="bassBoost">Bass Boost</button>
+            </div>
+
+            <div class="user-presets-section">
+                <div id="user-presets-list" class="user-presets-list"></div>
+                <div class="save-preset-row">
+                    <input type="text" id="user-preset-name-input" placeholder="Naziv preseta (npr. Moji basovi)" maxlength="15">
+                    <button id="save-user-preset-btn">Spremi EQ</button>
+                </div>
+            </div>
+            
+            <button id="close-equalizer">Close</button>
+        </div>
+    </div>
+
+    <script>
+        let currentAudio = null;
+let audioCtx = null;
+let analyser = null;
+let sourceNodes = {};
+let eqFilters = {};
+const audios = Array.from(document.querySelectorAll("audio"));
+
+audios.forEach(a => a.volume = 0.1);
+
+// Učitavanje spremljene teme pri pokretanju
+window.addEventListener('DOMContentLoaded', () => {
+    const savedTheme = localStorage.getItem('vmma_theme');
+    if (savedTheme) {
+        document.body.classList.remove('theme-green', 'theme-blue', 'theme-black');
+        document.body.classList.add(savedTheme);
+    }
+    initFavoritesUI();
+    initEqualizerUI();
+    loadLastEqualizerState(); // <-- Učitavanje spremljenih EQ postavki pri pokretanju
+    
+    // Pamćenje zadnje stanice (već je radilo, ovdje osiguravamo pokretanje)
+    const lastStationId = localStorage.getItem('vmma_last_station');
+    if (lastStationId) {
+        const player = document.getElementById(lastStationId);
+        if (player) {
+            const container = player.closest('.radio-player-container');
+            const stationName = container ? container.getAttribute('data-name') : 'Radio stanica';
+            
+            showToast(`Zadnja stanica: ${stationName}. Klikni bilo gdje za početak!`, "mute");
+
+            const startOnFirstClick = () => {
+                setupAudioVisualizer(player);
+                player.play().then(() => {
+                    currentAudio = player;
+                    if (container) container.classList.add('active-station');
+                    setOnAirStatus(true);
+                    showToast(`Reprodukcija: ${stationName}`);
+                }).catch(err => {
+                    console.log("Greška pri reprodukciji:", err);
+                });
+
+                window.removeEventListener('click', startOnFirstClick);
+                window.removeEventListener('keydown', startOnFirstClick);
+            };
+
+            window.addEventListener('click', startOnFirstClick);
+            window.addEventListener('keydown', startOnFirstClick);
+        }
+    }
+});
+
+// Praćenje stanja učitavanja (loader spinneri) za svaku stanicu
+audios.forEach(player => {
+    player.addEventListener('playing', () => {
+        const container = player.closest('.radio-player-container');
+        if (container) {
+            const spinner = container.querySelector('.loading-spinner');
+            if (spinner) spinner.style.display = 'none';
+        }
+    });
+
+    player.addEventListener('waiting', () => {
+        const container = player.closest('.radio-player-container');
+        if (container) {
+            const spinner = container.querySelector('.loading-spinner');
+            if (spinner) spinner.style.display = 'inline-block';
+        }
+    });
+});
+
+function togglePlayPause(playerId) {
+    const player = document.getElementById(playerId);
+    if (!player) return;
+
+    const container = player.closest('.radio-player-container');
+    const stationName = container ? container.getAttribute('data-name') : 'Radio stanica';
+
+    if (currentAudio && currentAudio !== player) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        document.querySelectorAll('.radio-player-container').forEach(c => c.classList.remove('active-station'));
+    }
+
+    if (player.paused) {
+        setupAudioVisualizer(player);
+        player.play().catch(e => {
+            console.log("Greška pri reprodukciji:", e);
+            showToast("Greška pri pokretanju streama!", "mute");
+            const spinner = container.querySelector('.loading-spinner');
+            if (spinner) spinner.style.display = 'none';
+        });
+        currentAudio = player;
+        container.classList.add('active-station');
+        setOnAirStatus(true);
+        showToast(`Reprodukcija: ${stationName}`);
+        
+        localStorage.setItem('vmma_last_station', playerId);
+    } else {
+        player.pause();
+        currentAudio = null;
+        container.classList.remove('active-station');
+        setOnAirStatus(false);
+        showToast(`Zaustavljeno: ${stationName}`, "mute");
+        
+        localStorage.removeItem('vmma_last_station');
+    }
+}
+
+function stopAudio(playerId) {
+    const player = document.getElementById(playerId);
+    if (!player) return;
+    const container = player.closest('.radio-player-container');
+    const stationName = container ? container.getAttribute('data-name') : 'Radio stanica';
+
+    player.pause();
+    player.currentTime = 0;
+    if (currentAudio === player) currentAudio = null;
+    container.classList.remove('active-station');
+    setOnAirStatus(false);
+    showToast(`Zaustavljeno: ${stationName}`, "mute");
+    
+    const spinner = container.querySelector('.loading-spinner');
+    if (spinner) spinner.style.display = 'none';
+
+    localStorage.removeItem('vmma_last_station');
+}
+
+function setOnAirStatus(isLive) {
+    const indicator = document.getElementById('on-air-indicator');
+    if (indicator) {
+        if (isLive) indicator.classList.add('live');
+        else indicator.classList.remove('live');
+    }
+}
+
+function setupAudioVisualizer(audioElement) {
+    if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    
+    if (!sourceNodes[audioElement.id]) {
+        try {
+            const srcNode = audioCtx.createMediaElementSource(audioElement);
+            
+            // Kreiranje EQ filtera (60Hz, 250Hz, 1kHz, 4kHz, 12kHz)
+            const bands = [60, 250, 1000, 4000, 12000];
+            let lastNode = srcNode;
+            
+            bands.forEach(freq => {
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'peaking';
+                filter.frequency.value = freq;
+                filter.gain.value = 0;
+                filter.Q.value = 1;
+                lastNode.connect(filter);
+                lastNode = filter;
+                eqFilters[freq] = filter;
+            });
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            lastNode.connect(analyser);
+            analyser.connect(audioCtx.destination);
+
+            sourceNodes[audioElement.id] = srcNode;
+
+            // Odmah primijeni spremljene EQ vrijednosti na novokreirane filtere ako postoje
+            loadLastEqualizerState();
+
+        } catch(e) {
+            console.log("Audio visualizer / EQ greška:", e);
+        }
+    }
+    visualize();
+}
+
+function visualize() {
+    const canvas = document.getElementById('audio-visualizer');
+    if (!canvas) return;
+    const canvasCtx = canvas.getContext('2d');
+    
+    // Povećanje rezolucije platna za oštriji prikaz na Retina/HiDPI ekranima
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        canvasCtx.scale(dpr, dpr);
+    }
+
+    const width = rect.width;
+    const height = rect.height;
+    
+    const bufferLength = 48; // Optimalan broj stupića za čist pro izgled
+    const dataArray = new Uint8Array(analyser ? analyser.frequencyBinCount : bufferLength);
+    
+    // Spremanje vrhova (peak caps) za efekt padanja
+    let peaks = new Array(bufferLength).fill(0);
+
+    function draw() {
+        requestAnimationFrame(draw);
+        if (analyser) analyser.getByteFrequencyData(dataArray);
+
+        // Pozadina s efektom blagog motion blur-a
+        canvasCtx.fillStyle = 'rgba(3, 5, 4, 0.35)';
+        canvasCtx.fillRect(0, 0, width, height);
+
+        const totalBars = bufferLength;
+        const gap = 3;
+        const totalGaps = gap * (totalBars - 1);
+        const barWidth = (width - 20 - totalGaps) / totalBars;
+        let x = 10;
+
+        const primaryColor = getComputedStyle(document.body).getPropertyValue('--primary-color').trim() || '#00ff66';
+
+        for (let i = 0; i < totalBars; i++) {
+            // Uzimamo frekvencijski uzorak
+            let dataIndex = Math.floor((i / totalBars) * (dataArray.length / 1.5));
+            let barHeight = (dataArray[dataIndex] / 255) * (height - 20);
+
+            // Ograničavanje i glumljenje "peak" vrha koji polako pada
+            if (barHeight > peaks[i]) {
+                peaks[i] = barHeight;
+            } else {
+                peaks[i] = Math.max(0, peaks[i] - 1.2);
+            }
+
+            // Crtanje glavnog stupića s linearnim gradijentom
+            let gradient = canvasCtx.createLinearGradient(0, height - 10, 0, 10);
+            gradient.addColorStop(0, 'rgba(0, 0, 0, 0.2)');
+            gradient.addColorStop(0.3, primaryColor);
+            gradient.addColorStop(1, '#ffffff');
+
+            canvasCtx.fillStyle = gradient;
+            // Zaobljeniji vrhovi stupića
+            if (canvasCtx.roundRect) {
+                canvasCtx.beginPath();
+                canvasCtx.roundRect(x, (height - 10) - barHeight, barWidth, Math.max(2, barHeight), [3, 3, 0, 0]);
+                canvasCtx.fill();
+            } else {
+                canvasCtx.fillRect(x, (height - 10) - barHeight, barWidth, Math.max(2, barHeight));
+            }
+
+            // Crtanje lebdećeg vrha (peak cap)
+            let peakY = (height - 10) - peaks[i] - 3;
+            canvasCtx.fillStyle = '#ffffff';
+            canvasCtx.fillRect(x, Math.max(2, peakY), barWidth, 2);
+
+            x += barWidth + gap;
+        }
+    }
+    draw();
+}
+
+function updateClock() {
+    const now = new Date();
+    const clockEl = document.getElementById('clock');
+    if (clockEl) clockEl.textContent = now.toTimeString().split(' ')[0];
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+const globalVolume = document.getElementById("global-volume");
+const muteButton = document.getElementById("mute-btn");
+let isMuted = false;
+
+if (globalVolume) {
+    globalVolume.addEventListener("input", function () {
+        const vol = parseFloat(this.value);
+        if (!isMuted) {
+            audios.forEach(a => a.volume = vol);
+        }
+    });
+}
+
+if (muteButton) {
+    muteButton.addEventListener("click", () => {
+        isMuted = !isMuted;
+        audios.forEach(a => a.muted = isMuted);
+        muteButton.textContent = isMuted ? "🔇" : "🔊";
+        if (isMuted) {
+            showToast("Zvuk je utišan (Mute)", "mute");
+        } else {
+            showToast("Zvuk je uključen");
+        }
+    });
+}
+
+// UPRAVLJANJE TEMAMA I PAMĆENJE ZADNJE TEME
+const themes = ['theme-green', 'theme-blue', 'theme-black'];
+const themeNames = { 'theme-green': 'Zelena', 'theme-blue': 'Plava', 'theme-black': 'Crna' };
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
+
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+        let current = themes.find(t => document.body.classList.contains(t)) || 'theme-green';
+        let next = themes[(themes.indexOf(current) + 1) % themes.length];
+        document.body.classList.remove(...themes);
+        document.body.classList.add(next);
+        localStorage.setItem('vmma_theme', next);
+        showToast(`Tema promijenjena: ${themeNames[next]}`);
+    });
+}
+
+const refreshBtn = document.getElementById('refresh-btn');
+if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+        showToast("Osvježavanje playera...");
+        setTimeout(() => location.reload(), 500);
+    });
+}
+
+let showFavoritesOnly = false;
+const filterBtn = document.getElementById('favorites-filter-btn');
+
+function toggleFavorite(stationId, btn) {
+    let favs = JSON.parse(localStorage.getItem('vmma_favs') || '[]');
+    const idx = favs.indexOf(stationId);
+    const container = document.querySelector(`[data-id="${stationId}"]`);
+    const stationName = container ? container.getAttribute('data-name') : 'Stanica';
+
+    if (idx > -1) {
+        favs.splice(idx, 1);
+        btn.textContent = '☆';
+        showToast(`Uklonjeno iz favorita: ${stationName}`, "mute");
+    } else {
+        favs.push(stationId);
+        btn.textContent = '⭐';
+        showToast(`Dodano u favorite: ${stationName}`);
+    }
+    localStorage.setItem('vmma_favs', JSON.stringify(favs));
+    updateFavCount();
+    if (showFavoritesOnly) applyFavoriteFilter();
+}
+
+function updateFavCount() {
+    let favs = JSON.parse(localStorage.getItem('vmma_favs') || '[]');
+    if (filterBtn) filterBtn.textContent = `⭐ Favoriti (${favs.length})`;
+}
+
+function applyFavoriteFilter() {
+    let favs = JSON.parse(localStorage.getItem('vmma_favs') || '[]');
+    document.querySelectorAll('.radio-player-container').forEach(card => {
+        const id = card.getAttribute('data-id');
+        if (showFavoritesOnly) {
+            if (favs.includes(id)) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
+        } else {
+            card.classList.remove('hidden');
+        }
+    });
+}
+
+if (filterBtn) {
+    filterBtn.addEventListener('click', () => {
+        showFavoritesOnly = !showFavoritesOnly;
+        filterBtn.style.borderColor = showFavoritesOnly ? 'var(--primary-color)' : '';
+        applyFavoriteFilter();
+        showToast(showFavoritesOnly ? "Prikazuju se samo favoriti" : "Prikazuju se sve stanice");
+    });
+}
+
+function initFavoritesUI() {
+    let favs = JSON.parse(localStorage.getItem('vmma_favs') || '[]');
+    document.querySelectorAll('.radio-player-container').forEach(card => {
+        const id = card.getAttribute('data-id');
+        const btn = card.querySelector('.favorite-btn');
+        if (favs.includes(id) && btn) {
+            btn.textContent = '⭐';
+        }
+    });
+    updateFavCount();
+}
+
+// ŽIVA PRETRAGA STANICA
+const searchInput = document.getElementById('station-search');
+if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase().trim();
+        document.querySelectorAll('.radio-player-container').forEach(card => {
+            const name = card.getAttribute('data-name').toLowerCase();
+            if (name.includes(term)) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+    });
+}
+
+const stationListToggleBtn = document.getElementById('station-list-toggle');
+if (stationListToggleBtn) {
+    let isListVisible = true;
+    stationListToggleBtn.addEventListener('click', () => {
+        isListVisible = !isListVisible;
+        document.querySelectorAll('.country-column').forEach(col => {
+            col.style.display = isListVisible ? '' : 'none';
+        });
+        stationListToggleBtn.setAttribute('aria-expanded', isListVisible);
+        showToast(isListVisible ? "Lista stanica je prikazana" : "Lista stanica je skrivena");
+    });
+}
+
+// SKROLANJE MIŠEM BILO GDJE NA GLAVNOM PLAYERU ZA GLASNOĆU
+const mainPlayer = document.getElementById("main-player");
+if (mainPlayer) {
+    mainPlayer.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        let currentVol = parseFloat(globalVolume.value);
+        if (e.deltaY < 0) {
+            currentVol = Math.min(1, currentVol + 0.01); // Pojačavanje pri skrolanju gore
+        } else {
+            currentVol = Math.max(0, currentVol - 0.01); // Smanjivanje pri skrolanju dolje
+        }
+        globalVolume.value = currentVol;
+        if (!isMuted) {
+            audios.forEach(a => a.volume = currentVol);
+        }
+        
+        const percent = Math.round(currentVol * 100);
+        showToast(`Glasnoća: ${percent}%`);
+    }, { passive: false });
+}
+
+// EQUALIZER LOGIKA
+const eqOpenBtn = document.getElementById('eq-open-btn');
+const equalizerOverlay = document.getElementById('equalizer-overlay');
+const closeEqualizerBtn = document.getElementById('close-equalizer');
+const eqSliders = document.querySelectorAll('.pro-eq-slider');
+
+if (eqOpenBtn && equalizerOverlay) {
+    eqOpenBtn.addEventListener('click', () => equalizerOverlay.classList.remove('hidden'));
+}
+if (closeEqualizerBtn && equalizerOverlay) {
+    closeEqualizerBtn.addEventListener('click', () => equalizerOverlay.classList.add('hidden'));
+}
+
+const presets = {
+    flat: { 60: 0, 250: 0, 1000: 0, 4000: 0, 12000: 0 },
+    rock: { 60: 5, 250: 3, 1000: -1, 4000: 4, 12000: 6 },
+    pop: { 60: -1, 250: 3, 1000: 4, 4000: 2, 12000: -1 },
+    speech: { 60: -10, 250: -4, 1000: 5, 4000: 3, 12000: -5 },
+    bassBoost: { 60: 12, 250: 7, 1000: 0, 4000: -2, 12000: -4 }
+};
+
+// Funkcije za spremanje i učitavanje zadnjeg stanja equalizera
+function saveLastEqualizerState() {
+    let currentValues = {};
+    eqSliders.forEach(slider => {
+        currentValues[slider.getAttribute('data-band')] = parseFloat(slider.value);
+    });
+    localStorage.setItem('vmma_last_eq', JSON.stringify(currentValues));
+}
+
+function loadLastEqualizerState() {
+    const savedEq = localStorage.getItem('vmma_last_eq');
+    if (savedEq) {
+        try {
+            const parsedEq = JSON.parse(savedEq);
+            eqSliders.forEach(slider => {
+                const band = slider.getAttribute('data-band');
+                if (parsedEq[band] !== undefined) {
+                    slider.value = parsedEq[band];
+                    updateSliderAndFilter(slider);
+                }
+            });
+            drawEqCurve();
+        } catch(e) {
+            console.log("Greška pri učitavanju zadnjeg EQ-a:", e);
+        }
+    }
+}
+
+function applyPresetValues(presetObj) {
+    eqSliders.forEach(slider => {
+        const band = slider.getAttribute('data-band');
+        if (presetObj[band] !== undefined) {
+            slider.value = presetObj[band];
+            updateSliderAndFilter(slider);
+        }
+    });
+    drawEqCurve();
+    saveLastEqualizerState(); // Spremi i nakon primjene preseta
+}
+
+function updateSliderAndFilter(slider) {
+    const band = slider.getAttribute('data-band');
+    const val = parseFloat(slider.value);
+    const valSpan = slider.parentElement.querySelector('.eq-val');
+    if (valSpan) valSpan.textContent = `${val > 0 ? '+' : ''}${val} dB`;
+
+    if (eqFilters[band]) {
+        eqFilters[band].gain.value = val;
+    }
+}
+
+eqSliders.forEach(slider => {
+    slider.addEventListener('input', () => {
+        updateSliderAndFilter(slider);
+        drawEqCurve();
+        saveLastEqualizerState(); // Spremi promjenu pri svakom pomicanju klizača
+    });
+});
+
+document.querySelectorAll('.eq-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const presetName = btn.getAttribute('data-preset');
+        if (presets[presetName]) {
+            applyPresetValues(presets[presetName]);
+            showToast(`EQ Preset: ${btn.textContent}`);
+        }
+    });
+});
+
+// Spremanje prilagođenih preseta u localStorage
+const saveUserPresetBtn = document.getElementById('save-user-preset-btn');
+const userPresetNameInput = document.getElementById('user-preset-name-input');
+const userPresetsList = document.getElementById('user-presets-list');
+
+if (saveUserPresetBtn) {
+    saveUserPresetBtn.addEventListener('click', () => {
+        const name = userPresetNameInput.value.trim();
+        if (!name) {
+            showToast("Unesi naziv preseta!", "mute");
+            return;
+        }
+        let customPresets = JSON.parse(localStorage.getItem('vmma_custom_eq') || '{}');
+        let currentValues = {};
+        eqSliders.forEach(slider => {
+            currentValues[slider.getAttribute('data-band')] = parseFloat(slider.value);
+        });
+        customPresets[name] = currentValues;
+        localStorage.setItem('vmma_custom_eq', JSON.stringify(customPresets));
+        userPresetNameInput.value = '';
+        initEqualizerUI();
+        showToast(`Spremljen EQ: ${name}`);
+    });
+}
+
+function initEqualizerUI() {
+    if (!userPresetsList) return;
+    userPresetsList.innerHTML = '';
+    let customPresets = JSON.parse(localStorage.getItem('vmma_custom_eq') || '{}');
+    
+    Object.keys(customPresets).forEach(name => {
+        const btn = document.createElement('button');
+        btn.className = 'eq-preset-btn';
+        btn.textContent = name;
+        btn.addEventListener('click', () => {
+            applyPresetValues(customPresets[name]);
+            showToast(`Učitan EQ: ${name}`);
+        });
+        userPresetsList.appendChild(btn);
+    });
+}
+
+function drawEqCurve() {
+    const canvas = document.getElementById('eq-curve-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--primary-color').trim() || '#00ff66';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+
+    const points = [];
+    eqSliders.forEach((slider, index) => {
+        const val = parseFloat(slider.value);
+        // Mapiranje -20 do +20 dB na visinu canvasa
+        const x = (index / (eqSliders.length - 1)) * canvas.width;
+        const y = canvas.height / 2 - (val / 20) * (canvas.height / 2 - 10);
+        points.push({ x, y });
+    });
+
+    if (points.length > 0) {
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 0; i < points.length - 1; i++) {
+            let xc = (points[i].x + points[i + 1].x) / 2;
+            let yc = (points[i].y + points[i + 1].y) / 2;
+            ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+        }
+        ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+        ctx.stroke();
+    }
+}
+drawEqCurve();
+
+function showToast(message, type = '') {
+    const container = document.getElementById('toast-box');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.textContent = message;
+
+    container.appendChild(toast);
+
+    requestAnimationFrame(() => {
+        toast.classList.add('show');
+    });
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+            toast.remove();
+        }, 250);
+    }, 2000);
+}
+    </script>
+</body>
+</html>
